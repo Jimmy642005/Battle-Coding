@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body><title>Arena de Código</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body><title>Arena de Código</title>
 <meta name="claude:search" content="Plataforma para practicar C y Python: clases en palabras simples con dibujos, retos de nivel fácil a difícil, un editor para escribir el código, revisión y corrección por un profesor virtual, y un ranking para competir con amigos. Estilo cuaderno cuadriculado en claro y plano azul en oscuro. También se puede llamar juez de código, dojo de programación o práctica de lógica.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -365,6 +365,19 @@ select{font:500 1rem var(--f-body);padding:9px 12px;border:2px solid var(--ink);
 @keyframes pop{0%{transform:scale(.96);opacity:.4}60%{transform:scale(1.02)}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.lvup{animation:none}}
 
+#chatBox{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;display:grid;gap:8px;justify-items:start}
+#chatTog{position:relative;display:grid;place-items:center;width:52px;height:52px;border:2px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);font-size:1.4rem;cursor:pointer;line-height:1}
+#chatTog:hover{background:var(--paper-2)}#chatTog:focus-visible,#chatClose:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#chatBadge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--accent);color:var(--on-accent);font:700 .75rem/22px var(--f-body);text-align:center}
+#chatPanel{order:-1;width:min(340px,calc(100vw - 32px));max-height:min(60vh,420px);display:grid;grid-template-rows:auto minmax(120px,1fr) auto;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);overflow:hidden}
+#chatPanel[hidden]{display:none}
+#chatPanel header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:2px solid var(--ink);background:var(--paper-2)}
+#chatClose{min-width:36px;min-height:36px;border:0;background:transparent;color:var(--ink);font-size:1rem;cursor:pointer;border-radius:8px}
+#chatLog{display:grid;align-content:start;gap:6px;padding:10px;overflow-y:auto;min-height:0}
+.cmsg{display:grid;gap:1px;overflow-wrap:anywhere;font-size:.92rem}.cmsg b{font-size:.75rem;color:var(--ink-2)}.cmsg.me b{color:var(--accent)}
+.chat-empty{margin:0;color:var(--ink-2);font-size:.9rem}
+#chatForm{display:flex;gap:6px;padding:8px;border-top:2px solid var(--ink)}
+#chatForm input{flex:1;min-width:0;min-height:40px;padding:0 10px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit}
 .snd{display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;padding:0;flex:none}
 .snd:hover{background:var(--paper-2)}
 .snd:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -2301,7 +2314,7 @@ Responde solo con JSON: {"ok":true,"feedback":"","tip":"","next":""}
     if (R.code === code && R.nr) return;
     await leaveRoom();
     R.code = code; R.failed = ''; R.sig = ''; R.view = ''; R.rid = -1; R.t0 = null; R.lobbyKey = ''; R.peers = []; R.awardKey = null; R.doneRows = [];
-    R.md = 'ch'; R.qs = null; R.qsKey = ''; R.qa = {}; R.qkey = ''; R.rxSeen = {}; R.sawLobby = false; R.lastCd = null; R.qSnd = -1; R.qRev = -1;
+    R.md = 'ch'; R.qs = null; R.qsKey = ''; R.qa = {}; R.qkey = ''; R.rxSeen = {}; R.chat = []; R.cSeen = {}; R.cUnread = 0; R.cOpen = false; R.cMine = []; R.sawLobby = false; R.lastCd = null; R.qSnd = -1; R.qRev = -1;
     R.my = { st: 'idle', pass: 0, tot: 0, tries: 0, secs: null, pen: 0 };
     if (!S.room) return;
     try {
@@ -2321,7 +2334,7 @@ Responde solo con JSON: {"ok":true,"feedback":"","tip":"","next":""}
     if (R.awardKey) awardRound(R.awardKey);
     clearInterval(R.timer); R.timer = null;
     R.offs.forEach(f => { try { f(); } catch (e) { } }); R.offs = [];
-    const nr = R.nr; R.nr = null; R.code = null; R.peers = []; R.view = ''; R.sig = '';
+    const nr = R.nr; R.nr = null; R.code = null; R.peers = []; R.view = ''; R.sig = ''; chatRemove();
     if (nr) { try { await nr.leave(); } catch (e) { } }
     if (S.room) S.room.presence({ open: null, ch: null, rs: null, md: null, mo: null }).catch(() => { });
   }
@@ -2368,7 +2381,7 @@ Responde solo con JSON: {"ok":true,"feedback":"","tip":"","next":""}
     const rd = roundOf(hostOf(R.peers)), iAmHost = !!(rd && rd.host.isMe);
     R.isHost = iAmHost;
     if (R.failed) { if (R.sig !== 'fail') { R.sig = 'fail'; renderRoomMain(null, false); } return; }
-    rxScan();
+    rxScan(); chatScan(); chatEnsure();
     if (rd) {
       if (rd.rid !== R.rid) { if (R.awardKey) awardRound(R.awardKey); R.rid = rd.rid; R.t0 = null; R.qs = null; R.qsKey = ''; R.qa = {}; R.qkey = ''; R.lastCd = null; R.qSnd = -1; R.qRev = -1; R.my = { st: 'idle', pass: 0, tot: 0, tries: 0, secs: null, pen: 0 }; pres({ st: 'idle', pass: 0, tot: 0, tries: 0, secs: null, pen: 0 }); }
       R.rs = rd.rs; R.lim = rd.lim; R.md = rd.md; R.mo = rd.mo; R.qt = rd.md === 'qz' && (rd.mo & 2) ? 15 : QT;
@@ -2507,6 +2520,77 @@ Responde solo con JSON: {"ok":true,"feedback":"","tip":"","next":""}
     }
     const bar = $('#qrbar'); if (bar && st.ph === 'ask') { bar.firstElementChild.style.width = (st.left / R.qt * 100) + '%'; bar.dataset.s = st.left <= 8 ? 'low' : st.left <= 15 ? 'mid' : 'hi'; }
   }
+
+  /* ---------- chat de la sala ---------- */
+  const CHAT_MAX = 140, CHAT_KEEP = 60;
+  const cleanMsg = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+  function chatBox() {
+    let b = $('#chatBox');
+    if (b) return b;
+    b = document.createElement('div'); b.id = 'chatBox';
+    b.innerHTML = '<button type="button" id="chatTog" aria-expanded="false" aria-controls="chatPanel"><span aria-hidden="true">💬</span><span class="sr">Chat de la sala</span><b id="chatBadge" hidden></b></button>'
+      + '<section id="chatPanel" hidden aria-label="Chat de la sala"><header><b>Chat de la sala</b><button type="button" id="chatClose" aria-label="Cerrar el chat">✕</button></header>'
+      + '<div id="chatLog" role="log" aria-live="polite"></div>'
+      + '<form id="chatForm" autocomplete="off"><label class="sr" for="chatIn">Mensaje</label><input id="chatIn" maxlength="' + CHAT_MAX + '" placeholder="Escribe un mensaje" enterkeyhint="send"><button class="btn small primary" type="submit">Enviar</button></form></section>';
+    document.body.appendChild(b);
+    chatDraw();
+    return b;
+  }
+  function chatDraw() {
+    const log = $('#chatLog'); if (!log) return;
+    log.textContent = '';
+    if (!R.chat.length) { const e = document.createElement('p'); e.className = 'chat-empty'; e.textContent = 'Aún no hay mensajes. Saluda a tu sala.'; log.appendChild(e); return; }
+    for (const m of R.chat) {
+      const d = document.createElement('div'); d.className = 'cmsg' + (m.me ? ' me' : '');
+      const n = document.createElement('b'); n.textContent = m.me ? 'Tú' : m.name;
+      const t = document.createElement('span'); t.textContent = m.text;
+      d.append(n, t); log.appendChild(d);
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+  function chatToggle(open) {
+    chatBox(); R.cOpen = open;
+    $('#chatPanel').hidden = !open; $('#chatTog').setAttribute('aria-expanded', String(open));
+    if (open) { R.cUnread = 0; chatBadge(); chatDraw(); setTimeout(() => { const i = $('#chatIn'); if (i) i.focus(); }, 30); }
+  }
+  function chatBadge() { const b = $('#chatBadge'); if (!b) return; b.hidden = !R.cUnread; b.textContent = R.cUnread > 9 ? '9+' : String(R.cUnread); }
+  function chatPush(m) {
+    R.chat.push(m); while (R.chat.length > CHAT_KEEP) R.chat.shift();
+    if (R.cOpen) chatDraw(); else if (!m.me) { R.cUnread = (R.cUnread || 0) + 1; chatBadge(); }
+  }
+  function chatSend(text) {
+    text = cleanMsg(text); if (!text || !R.nr) return false;
+    const now = Date.now(); if (now - (R.cLast || 0) < 700) return false;
+    R.cLast = now; R.cN = Math.max(now, (R.cN || 0) + 1);
+    R.cMine = (R.cMine || []).concat([{ n: R.cN, t: text }]).slice(-3);
+    pres({ cm: R.cMine }); chatPush({ me: true, name: 'Tú', text }); sfx('click');
+    return true;
+  }
+  function chatScan() {
+    for (const p of R.peers) {
+      if (p.isMe || p.kind !== 'viewer') continue;
+      const list = p.presence && Array.isArray(p.presence.cm) ? p.presence.cm.filter(x => x && Number.isFinite(x.n) && typeof x.t === 'string').slice(-3) : [];
+      const top = list.reduce((a, x) => Math.max(a, x.n), 0);
+      if (!(p.peer in R.cSeen)) { R.cSeen[p.peer] = top; continue; }
+      const fresh = list.filter(x => x.n > R.cSeen[p.peer]).sort((a, b) => a.n - b.n);
+      if (!fresh.length) continue;
+      R.cSeen[p.peer] = top;
+      const name = cleanNick(p.presence.nick) || (p.by ? nickOf(p.by) : 'Jugador');
+      for (const x of fresh) { const t = cleanMsg(x.t); if (t) chatPush({ me: false, name, text: t }); }
+      sfx('pop');
+    }
+  }
+  function chatEnsure() { if (cur.name === 'sala' && R.nr) chatBox(); }
+  function chatRemove() { const b = $('#chatBox'); if (b) b.remove(); R.chat = []; R.cOpen = false; R.cUnread = 0; R.cMine = []; }
+  document.addEventListener('click', e => {
+    if (e.target.closest('#chatTog')) { chatToggle(!R.cOpen); return; }
+    if (e.target.closest('#chatClose')) { chatToggle(false); const t = $('#chatTog'); if (t) t.focus(); }
+  });
+  document.addEventListener('submit', e => {
+    if (e.target.id !== 'chatForm') return;
+    e.preventDefault(); const i = $('#chatIn'); if (i && chatSend(i.value)) { i.value = ''; }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && R.cOpen && e.target && e.target.id === 'chatIn') { chatToggle(false); const t = $('#chatTog'); if (t) t.focus(); } });
 
   /* ---------- reacciones en vivo ---------- */
   const EMO = ['🔥', '👏', '😮', '😅', '🤯', '💪'], EMON = { '🔥': 'fuego', '👏': 'aplauso', '😮': 'sorpresa', '😅': 'nervios', '🤯': 'mente explotada', '💪': 'fuerza' };
